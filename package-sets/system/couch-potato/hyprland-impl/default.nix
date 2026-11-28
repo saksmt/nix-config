@@ -15,7 +15,7 @@
   programs.steam.enable = lib.mkDefault true;
   programs.steam.extest.enable = true;
 
-  services.displayManager.defaultSession = "hyprland";
+  services.displayManager.defaultSession = "hyprland-uwsm";
   home-manager.users.${os-config.environment.couch-potato.user.name} = { pkgs, config, ... }: {
     xdg.configFile."uwsm/env".source =
       "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
@@ -32,7 +32,7 @@
       extraConfig =
         let
           launchSteam = pkgs.writeShellScript "couch-steam" ''
-            steam -tenfoot -gamepadui -pipewire-dmabuf
+            steam -tenfoot -gamepadui
             # line below is only called when steam exits entirely
             uwsm stop
           '';
@@ -45,7 +45,7 @@
 
           local function format_mode(out)
             if out.resolution and out['refresh-rate'] then
-              return out.resolution .. "@" .. tostring(out.refresh_rate)
+              return out.resolution .. "@" .. tostring(out['refresh-rate'])
             elseif out.resolution then
               return out.resolution
             else
