@@ -142,7 +142,7 @@
               disable_splash_rendering = true,
               vrr = any_with_vrr and 1 or 0,
               focus_on_activate = true,
-              on_focus_under_fullscreen = 1,
+              on_focus_under_fullscreen = 2,
             },
             ecosystem = {
               no_update_news = true,
