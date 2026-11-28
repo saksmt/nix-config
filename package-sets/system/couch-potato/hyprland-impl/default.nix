@@ -4,11 +4,11 @@
   imports = [
     (import ../../../gui/setup/hyprland.nix)
   ];
-  environment.sessionVariables = {
-    NIXOS_OZONE_WL = lib.mkDefault "1";
-    MOZ_ENABLE_WAYLAND = lib.mkDefault "1";
-    ELECTRON_OZONE_PLATFORM_HINT = lib.mkDefault "auto";
-  };
+#  environment.sessionVariables = {
+#    NIXOS_OZONE_WL = lib.mkDefault "1";
+#    MOZ_ENABLE_WAYLAND = lib.mkDefault "1";
+#    ELECTRON_OZONE_PLATFORM_HINT = lib.mkDefault "auto";
+#  };
 
   hardware.uinput.enable = true;
   users.users.potato.extraGroups = [ "uinput" ];
