@@ -32,7 +32,7 @@
       extraConfig =
         let
           launchSteam = pkgs.writeShellScript "couch-steam" ''
-            steam -tenfoot -gamepadui
+            steam -tenfoot -steamos3
             # line below is only called when steam exits entirely
             hyprland dispatch 'hl.dsp.exit()'
           '';
