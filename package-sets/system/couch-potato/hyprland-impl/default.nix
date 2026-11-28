@@ -15,7 +15,7 @@
   programs.steam.enable = lib.mkDefault true;
   programs.steam.extest.enable = true;
 
-  services.displayManager.defaultSession = "hyprland-uwsm";
+  services.displayManager.defaultSession = "hyprland"; # intentionally not uwsm - debugging
   home-manager.users.${os-config.environment.couch-potato.user.name} = { pkgs, config, ... }: {
     xdg.configFile."uwsm/env".source =
       "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
@@ -34,7 +34,7 @@
           launchSteam = pkgs.writeShellScript "couch-steam" ''
             steam -tenfoot -gamepadui
             # line below is only called when steam exits entirely
-            uwsm stop
+            hyprland dispatch 'hl.dsp.exit()'
           '';
           toLua = lib.generators.toLua {};
         in
