@@ -94,6 +94,8 @@ rec {
       "system/plymouth"
       "system/boot/grub"
 
+      "server/sshd"
+
       "runtime/docker"
       "runtime/jvm"
 

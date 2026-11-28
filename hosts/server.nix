@@ -13,6 +13,7 @@ rec {
   ];
 
   users.users.smt = {
+    isNormalUser = true;
     extraGroups = [
       "wheel"
     ];
@@ -25,6 +26,7 @@ rec {
     };
 
   networking.hostName = "smt-sof-server";
+  networking.hostId = "82e04dab";
   networking.hosts = {
     "127.0.0.1" = [ "smt-sof-server" ];
   };
@@ -40,6 +42,8 @@ rec {
       "system/boot/systemd"
 
       "server/sshd"
+      "server/nix-cache"
+      "server/games"
 
       "runtime/docker"
       "runtime/jvm"

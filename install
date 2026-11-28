@@ -62,7 +62,7 @@ existsAndWritable() {
 }
 
 doesntExistAndParentWritable() {
-  ! [ -f "${1}"] && [ -w "$(dirname "${1}")" ]
+  ! [ -f "${1}" ] && [ -w "$(dirname "${1}")" ]
 }
 
 canWrite() {

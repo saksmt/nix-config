@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$EUID" -ne 0 ]; then
+  echo "Run as root: sudo $0" >&2
+  exit 1
+fi
+
+output="${1:-./store-cache.nix}"
+
+BASE_DIR="${BASE_DIR:-/etc/simple-store-caching}"
+PRIV_KEY="${PRIV_KEY:-${BASE_DIR}/server-signing-key}"
+PUB_KEY="${PUB_KEY:-${PRIV_KEY}.pub}"
+KEY_NAME="${KEY_NAME:-$(hostname -s)-cache-1}"
+SIGNING_KEY_PREFIX_LINE=
+if [[ -n "${SIGNING_KEY_PREFIX:-""}" ]]; then
+  SIGNING_KEY_PREFIX='simple-store-caching.server.client-keys.signing-key-prefix = "'"${SIGNING_KEY_PREFIX}"'";'
+fi
+
+install -d -m 0755 \
+  "${BASE_DIR}" \
+  "${BASE_DIR}/client-keys/ssh-keys.d" \
+  "${BASE_DIR}/client-keys/signature-keys.d"
+
+if [ -f "$PRIV_KEY" ]; then
+  echo "Key already exists at $PRIV_KEY (delete it manually to rotate)."
+else
+  umask 077
+  nix-store --generate-binary-cache-key "$KEY_NAME" "$PRIV_KEY" "$PUB_KEY"
+  chmod 0600 "$PRIV_KEY"
+  chmod 0644 "$PUB_KEY"
+  echo "Generated $KEY_NAME"
+  echo "Generating nix config"
+
+  cat <<EOF > "${output}"
+  { lib, ... }:
+
+  let
+    baseDir = "${BASE_DIR}";
+
+    listDir =
+      dir:
+      if builtins.pathExists dir then
+        lib.pipe (builtins.readDir dir) [
+          (lib.filterAttrs (n: t: (t == "regular" || t == "symlink") && !(lib.hasPrefix "." n)))
+          builtins.attrNames
+          (map (n: "\${dir}/\${n}"))
+        ]
+      else
+        [ ];
+  in
+  {
+    ${SIGNING_KEY_PREFIX_LINE}
+    simple-store-caching.server = {
+      client-keys.signing-key-prefix = "";
+      server-signing-key-path = "${PRIV_KEY}";
+      client-keys = {
+        ssh = listDir "\${baseDir}/client-keys/ssh-keys.d";
+        signature = listDir "\${baseDir}/client-keys/signature-keys.d";
+      };
+    };
+  }
+EOF
+  chomod 644 "${output}"
+  echo "Written nix config to ${output}"
+fi
+
+echo "Public key: $(cat "$PUB_KEY")"

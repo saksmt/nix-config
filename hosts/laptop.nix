@@ -149,6 +149,7 @@ rec {
 
     package-sets = [
       "system"
+      "system/nix-cache"
       "system/fonts"
       "system/plymouth"
       "system/boot/grub"

@@ -12,7 +12,7 @@ if [[ "${OS}" == "Darwin" ]]; then
   lockfile="./flake.darwin.lock"
 fi
 
-nix flake "${@}" --reference-lock-file "${lockfile}" --output-lock-file "${lockfile}"
+nix --extra-experimental-features 'flakes nix-command' flake "${@}" --reference-lock-file "${lockfile}" --output-lock-file "${lockfile}"
 cp "${lockfile}" ./flake.lock
 
 git add --intent-to-add -f ./flake.lock
