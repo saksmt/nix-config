@@ -9,7 +9,7 @@
   module-for = [ "nixos" ];
   imports = [
     # (import ./gamescope-impl)
-    (import ./hyprland-impl)
+    (import ./hyprland-pegasus-impl)
     (import ./user.nix)
     (import ./module.nix)
     (import ./guitar.nix)

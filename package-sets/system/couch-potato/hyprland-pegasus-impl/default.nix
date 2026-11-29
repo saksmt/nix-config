@@ -1,0 +1,302 @@
+{ lib, config, ... }:
+let
+  os-config = config;
+  jsonGen = lib.generators.toJSON { };
+  toINI = lib.generators.toINI { };
+  writeIni = path: value: pkgs.writeText path (toINI value);
+  writeJsonLines =
+    path: list: pkgs.writeText path (builtins.concatStringsSep "\n" (builtins.map jsonGen list));
+  fuzzelConfig = writeIni "fuzzel.ini" {
+    main = {
+      layer = "overlay";
+      font = "sans:size=28";
+      dpi-aware = "no";
+      width = 36;
+      lines = 10;
+      horizontal-pad = 48;
+      vertical-pad = 32;
+      inner-pad = 16;
+      icons-enabled = "yes";
+    };
+    colors = {
+      background = "1c1c24ee";
+      text = "e0e0e0ff";
+      selection = "2c3e50ff";
+      selection-text = "ffffffff";
+      border = "61afefff";
+    };
+    border = {
+      width = 4;
+      radius = 20;
+    };
+  };
+  audioMenu = pkgs.writeScript "audio-menu" ''
+    ${lib.getExe pkgs.pwmenu} \
+      --interactive \
+      --launcher custom \
+      --launcher-command "${lib.getExe pkgs.fuzzel} -d --config=${fuzzelConfig} --placeholder '{hint}'"
+  '';
+  style = pkgs.writeText "style.css" ''
+    * {
+        background-image: none;
+        box-shadow: none;
+    }
+
+    window {
+        background-color: rgba(12, 12, 16, 0.85);
+    }
+
+    button {
+        color: #e0e0e0;
+        background-color: #1c1c24;
+        border: 4px solid #30303d;
+        border-radius: 24px;
+        margin: 28px;
+        font-size: 42px;
+        font-weight: 600;
+        background-repeat: no-repeat;
+        background-position: center 35%;
+        background-size: 22%;
+    }
+
+    button:focus,
+    button:active,
+    button:hover {
+        background-color: #2c3e50;
+        border-color: #61afef;
+        color: #ffffff;
+        outline-style: none;
+    }
+
+    /* Optional: map icons per label (matches "label" in the .layout files)
+    #close     { background-image: image(url("/path/to/close.svg")); }
+    #audio     { background-image: image(url("/path/to/audio.svg")); }
+    #power     { background-image: image(url("/path/to/power.svg")); }
+    #resume    { background-image: image(url("/path/to/resume.svg")); }
+    #toDesktop { background-image: image(url("/path/to/logout.svg")); }
+    #suspend   { background-image: image(url("/path/to/suspend.svg")); }
+    #reboot    { background-image: image(url("/path/to/reboot.svg")); }
+    #shutdown  { background-image: image(url("/path/to/shutdown.svg")); }
+    */
+  '';
+  wlogoutMenu = pkgs.writeShellScript "wlogout-couch-menu" ''
+    ${lib.getExe pkgs.wlogout} --protocol layer-shell -b "''${2:-2}" -l "''${1}" -C ${style}
+  '';
+  powerMenuConfig = writeJsonLines "power.json" [
+    {
+      label = "suspend";
+      action = "echo suspending";
+      text = "Suspend";
+    }
+    {
+      label = "toDesktop";
+      action = "echo logging out";
+      text = "Switch to Desktop";
+    }
+    {
+      label = "shutdown";
+      action = "echo shutting down";
+      text = "Shutdown";
+    }
+    {
+      label = "reboot";
+      action = "echo reboot";
+      text = "Reboot";
+    }
+  ];
+  mainMenuConfig = writeJsonLines "main.json" [
+    {
+      label = "resume";
+      action = "echo resuming";
+      text = "Resume";
+    }
+    {
+      label = "close";
+      action = "echo closing app";
+      text = "Close app";
+    }
+    {
+      label = "audio";
+      action = "${audioMenu}";
+      text = "Audio Settings";
+    }
+    {
+      label = "power";
+      action = "${wlogoutMenu} ${powerMenuConfig} 4";
+      text = "Power";
+    }
+  ];
+  mainMenu = pkgs.writeShellScript "couch-menu" "${wlogoutMenu} ${mainMenuConfig}";
+in
+{
+  module-for = [ "nixos" ];
+
+  imports = [
+    (import ../../../gui/setup/hyprland.nix)
+  ];
+  environment.sessionVariables = {
+    NIXOS_OZONE_WL = lib.mkDefault "1";
+    MOZ_ENABLE_WAYLAND = lib.mkDefault "1";
+    ELECTRON_OZONE_PLATFORM_HINT = lib.mkDefault "auto";
+  };
+
+  hardware.uinput.enable = true;
+  users.users.potato.extraGroups = [ "uinput" ];
+  programs.steam.enable = lib.mkDefault true;
+  programs.steam.extest.enable = true;
+
+  services.displayManager.defaultSession = "hyprland-uwsm";
+  home-manager.users.${os-config.environment.couch-potato.user.name} = { pkgs, config, ... }: {
+    xdg.configFile."pegasus-frontend/menu.metadata.pegasus.txt".source = ''
+      collection: Tmp
+      file: ${mainMenu}
+
+      game: Menu
+      launch: ${mainMenu}
+      file: ${mainMenu}
+    '';
+    xdg.configFile."uwsm/env".source =
+      "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
+
+    wayland.windowManager.hyprland = {
+      enable = true;
+      systemd.enable = false;
+
+      # managed through nixos
+      package = null;
+      portalPackage = null;
+
+      configType = "lua";
+      extraConfig =
+        let
+          launchPegasus = pkgs.writeShellScript "couch-pegasus" ''
+            ${lib.getExe pkgs.pegasus-frontend}
+            # line below is only called when steam exits entirely
+            uwsm stop
+          '';
+          toLua = lib.generators.toLua { };
+        in
+        ''
+          local game_launcher = ${toLua launchPegasus}
+          local outputs = ${toLua os-config.environment.couch-potato.outputs};
+          local active_output = nil
+
+          local function format_mode(out)
+            if out.resolution and out['refresh-rate'] then
+              return out.resolution .. "@" .. tostring(out['refresh-rate'])
+            elseif out.resolution then
+              return out.resolution
+            else
+              return "preferred"
+            end
+          end
+
+          local function sync_outputs()
+            -- { all = true } includes physically connected outputs that are currently disabled
+            local monitors = hl.get_monitors({ all = true })
+            local connected = {}
+            for _, m in ipairs(monitors) do
+              connected[m.name] = true
+            end
+
+            -- Pick highest-priority connected output
+            local chosen = nil
+            for _, out in ipairs(outputs) do
+              if connected[out.name] then
+                chosen = out
+                break
+              end
+            end
+
+            if not chosen or chosen.name == active_output then
+              return
+            end
+
+            -- Enable chosen output first so Hyprland never has 0 active monitors
+            hl.monitor({
+              output = chosen.name,
+              disabled = false,
+              mode = format_mode(chosen),
+              position = "0x0",
+              scale = 1,
+              bitdepth = chosen.hdr and 10 or 8,
+              supports_hdr = chosen.hdr and 0 or -1, -- 0 = auto, -1 = off
+              vrr = chosen.vrr and 2 or 0,           -- 2 = fullscreen only, 0 = off
+            })
+
+            -- Disable every other connected output
+            for name, _ in pairs(connected) do
+              if name ~= chosen.name then
+                hl.monitor({ output = name, disabled = true })
+              end
+            end
+
+            active_output = chosen.name
+            hl.dispatch(hl.dsp.focus({ workspace = "1" }))
+          end
+
+          local any_with_hdr = false
+          for _, output in ipairs(outputs) do
+            if output.hdr then
+              any_with_hdr = true
+              break
+            end
+          end
+
+          local any_with_vrr = false
+          for _, output in ipairs(outputs) do
+            if output.vrr then
+              any_with_vrr = true
+              break
+            end
+          end
+
+          hl.config({
+            render = {
+              cm_enabled = true,
+              cm_auto_hdr = any_with_hdr and 1 or 0,
+            },
+            general = {
+              layout = "monocle",
+              gaps_in = 0,
+              gaps_out = 0,
+              border_size = 0,
+            },
+            input = {
+              -- todo: unhardcode
+              kb_layout = "us,ru",
+              kb_options = "grp:alt_shift_toggle",
+            },
+            decoration = {
+              rounding = 0,
+            },
+            animations = {
+              enabled = false,
+            },
+            cursor = {
+              inactive_timeout = 3,
+            },
+            misc = {
+              disable_hyprland_logo = true,
+              disable_splash_rendering = true,
+              vrr = any_with_vrr and 1 or 0,
+              focus_on_activate = true,
+              on_focus_under_fullscreen = 2,
+            },
+            ecosystem = {
+              no_update_news = true,
+              no_donation_nag = true,
+            },
+          })
+
+          hl.on("monitor.added", sync_outputs)
+          hl.on("monitor.removed", sync_outputs)
+
+          hl.on("hyprland.start", function()
+            sync_outputs()
+            hl.exec_cmd(game_launcher)
+          end)
+        '';
+    };
+  };
+}

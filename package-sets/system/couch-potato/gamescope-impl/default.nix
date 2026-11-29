@@ -1,3 +1,7 @@
+/*
+  What's broken:
+   - gamescope has issues on direct scanout with nvidia on 4K - flickering till unusability
+*/
 {
   lib,
   config,

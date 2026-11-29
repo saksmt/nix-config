@@ -1,21 +1,26 @@
+/*
+Whats broken:
+ - steam overlay draws under native wayland apps
+ - steam input does not work with native wayland apps
+*/
 { lib, config, ... }: let os-config = config; in {
   module-for = [ "nixos" ];
 
   imports = [
     (import ../../../gui/setup/hyprland.nix)
   ];
-#  environment.sessionVariables = {
-#    NIXOS_OZONE_WL = lib.mkDefault "1";
-#    MOZ_ENABLE_WAYLAND = lib.mkDefault "1";
-#    ELECTRON_OZONE_PLATFORM_HINT = lib.mkDefault "auto";
-#  };
+  environment.sessionVariables = {
+    NIXOS_OZONE_WL = lib.mkDefault "1";
+    MOZ_ENABLE_WAYLAND = lib.mkDefault "1";
+    ELECTRON_OZONE_PLATFORM_HINT = lib.mkDefault "auto";
+  };
 
   hardware.uinput.enable = true;
   users.users.potato.extraGroups = [ "uinput" ];
   programs.steam.enable = lib.mkDefault true;
   programs.steam.extest.enable = true;
 
-  services.displayManager.defaultSession = "hyprland"; # intentionally not uwsm - debugging
+  services.displayManager.defaultSession = "hyprland-uwsm";
   home-manager.users.${os-config.environment.couch-potato.user.name} = { pkgs, config, ... }: {
     xdg.configFile."uwsm/env".source =
       "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
@@ -34,7 +39,7 @@
           launchSteam = pkgs.writeShellScript "couch-steam" ''
             steam -tenfoot -steamos3
             # line below is only called when steam exits entirely
-            hyprland dispatch 'hl.dsp.exit()'
+            uwsm stop
           '';
           toLua = lib.generators.toLua {};
         in
@@ -119,6 +124,7 @@
               cm_auto_hdr = any_with_hdr and 1 or 0,
             },
             general = {
+              layout = "monocle",
               gaps_in = 0,
               gaps_out = 0,
               border_size = 0,
@@ -149,27 +155,6 @@
               no_donation_nag = true,
             },
           })
-          hl.window_rule({
-            name = "steam-bpm-maximize",
-            match = { class = "^steam$", title = "^Steam Big Picture Mode$" },
-            suppress_event = "fullscreen",
-            maximize = true,
-          })
-
-          hl.window_rule({
-            match = { class = ".*" },
-            workspace = "1",
-          })
-          hl.on("workspace.active", function (ws)
-            if ws and ws.id ~= 1 then
-              hl.dispatch(hl.dsp.focus({ workspace = "1" }))
-            end
-          end)
-          hl.on("window.move_to_workspace", function(w, ws)
-            if ws and ws.id ~= 1 then
-              hl.dispatch(hl.dsp.window.move({ window = w, workspace = "1", follow = true }))
-            end
-          end)
 
           hl.on("monitor.added", sync_outputs)
           hl.on("monitor.removed", sync_outputs)
