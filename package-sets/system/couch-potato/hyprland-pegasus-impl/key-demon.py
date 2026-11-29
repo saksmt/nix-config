@@ -147,10 +147,10 @@ async def read_gamepad(path, dev):
                 # Overlay trigger (only on press-down)
                 if ev.value == 1 and mode != "overlay":
                     if mode == "moonlight":
-                        if HOTKEYS.menu_in_moonlight.issubset(pressed):
+                        if HOTKEYS["menu_in_moonlight"].issubset(pressed):
                             launch_menu()
                             continue
-                    elif ev.code == HOTKEYS.menu:
+                    elif ev.code == HOTKEYS["menu"]:
                         launch_menu()
                         continue
 

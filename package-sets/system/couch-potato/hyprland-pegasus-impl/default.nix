@@ -168,7 +168,7 @@ in
       launch: ${mainMenu}
       file: ${mainMenu}
     '';
-    xdg.configFile."pegasus-frontend/metafiles/apps.pegasus.txt".text = ''
+    xdg.configFile."pegasus-frontend/metafiles/apps.metadata.pegasus.txt".text = ''
       collection: apps
       ${builtins.concatStringsSep "\n" (builtins.map (it: "file: ${it.target}") (builtins.attrValues config.programs.steam.config.nonSteamApps))}
 
@@ -206,11 +206,14 @@ in
             # line below is only called when steam exits entirely
             uwsm stop
           '';
+          launchKeyDemon = pkgs.writeShellScript "key-demon" ''
+            systemd-cat -t key-demon ${lib.getExe keyDemon} ${mainMenu}
+          '';
           toLua = lib.generators.toLua { };
         in
         ''
           local game_launcher = ${toLua launchPegasus}
-          local key_demon = ${toLua "${lib.getExe keyDemon} ${mainMenu}"}
+          local key_demon = ${toLua launchKeyDemon}
           local outputs = ${toLua os-config.environment.couch-potato.outputs};
           local active_output = nil
           local enforcing_ws = false
