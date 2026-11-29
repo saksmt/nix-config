@@ -147,7 +147,7 @@ in
 
   services.displayManager.defaultSession = "hyprland-uwsm";
   home-manager.users.${os-config.environment.couch-potato.user.name} = { pkgs, config, ... }: {
-    xdg.configFile."pegasus-frontend/menu.metadata.pegasus.txt".source = ''
+    xdg.configFile."pegasus-frontend/menu.metadata.pegasus.txt".text = ''
       collection: Tmp
       file: ${mainMenu}
 
