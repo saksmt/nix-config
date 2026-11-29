@@ -127,6 +127,7 @@ let
     }
   ];
   mainMenu = pkgs.writeShellScript "couch-menu" "${wlogoutMenu} ${mainMenuConfig}";
+  keyDemon = pkgs.callPackage ./key-demon.nix { };
 in
 {
   module-for = [ "nixos" ];
@@ -180,6 +181,7 @@ in
         in
         ''
           local game_launcher = ${toLua launchPegasus}
+          local key_demon = ${toLua "${lib.getExe keyDemon} ${mainMenu}"}
           local outputs = ${toLua os-config.environment.couch-potato.outputs};
           local active_output = nil
           local enforcing_ws = false
@@ -318,6 +320,7 @@ in
           hl.on("hyprland.start", function()
             sync_outputs()
             hl.exec_cmd(game_launcher)
+            hl.exec_cmd(key_demon)
           end)
 
           -- Fires after monitor enable/disable/hotplug settles (fixes the boot race)

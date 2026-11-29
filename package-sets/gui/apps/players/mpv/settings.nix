@@ -86,7 +86,7 @@
       /*
         A -> Enter
         B -> Esc
-        X -> Right Mouse Button
+        X -> Right Mouse Button / Ctrl+x
         Y -> Ctrl+y
 
         D-Pad -> Arrows
