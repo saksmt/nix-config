@@ -138,6 +138,7 @@ in
     NIXOS_OZONE_WL = lib.mkDefault "1";
     MOZ_ENABLE_WAYLAND = lib.mkDefault "1";
     ELECTRON_OZONE_PLATFORM_HINT = lib.mkDefault "auto";
+    QT_QPA_PLATFORM = "wayland;xcb";
   };
 
   hardware.uinput.enable = true;
@@ -171,7 +172,7 @@ in
       extraConfig =
         let
           launchPegasus = pkgs.writeShellScript "couch-pegasus" ''
-            ${lib.getExe config.programs.pegasus-frontend.package}
+            systemd-cat -t pegasus-couch ${lib.getExe config.programs.pegasus-frontend.package}
             # line below is only called when steam exits entirely
             uwsm stop
           '';
@@ -181,6 +182,27 @@ in
           local game_launcher = ${toLua launchPegasus}
           local outputs = ${toLua os-config.environment.couch-potato.outputs};
           local active_output = nil
+          local enforcing_ws = false
+
+          local function enforce_workspace_one()
+            if enforcing_ws then return end
+            enforcing_ws = true
+
+            -- Pull any stray windows on other workspaces back to workspace 1
+            for _, w in ipairs(hl.get_windows()) do
+              if w.workspace and w.workspace.id ~= 1 then
+                hl.dispatch(hl.dsp.window.move({ window = w, workspace = 1, follow = false }))
+              end
+            end
+
+            -- Snap active view back to workspace 1
+            local active_ws = hl.get_active_workspace()
+            if not active_ws or active_ws.id ~= 1 then
+              hl.dispatch(hl.dsp.focus({ workspace = 1 }))
+            end
+
+            enforcing_ws = false
+          end
 
           local function format_mode(out)
             if out.resolution and out['refresh-rate'] then
@@ -233,7 +255,7 @@ in
             end
 
             active_output = chosen.name
-            hl.dispatch(hl.dsp.focus({ workspace = "1" }))
+            enforce_workspace_one()
           end
 
           local any_with_hdr = false
@@ -296,6 +318,29 @@ in
           hl.on("hyprland.start", function()
             sync_outputs()
             hl.exec_cmd(game_launcher)
+          end)
+
+          -- Fires after monitor enable/disable/hotplug settles (fixes the boot race)
+          hl.on("monitor.layout_changed", enforce_workspace_one)
+
+          -- Fires if anything ever switches focus away from workspace 1
+          hl.on("workspace.active", function(ws)
+            if ws and ws.id ~= 1 then
+              enforce_workspace_one()
+            end
+          end)
+
+          -- Fires if a new or migrated window lands on another workspace
+          hl.on("window.open", function(w)
+            if w and w.workspace and w.workspace.id ~= 1 then
+              enforce_workspace_one()
+            end
+          end)
+
+          hl.on("window.move_to_workspace", function(_, ws)
+            if ws and ws.id ~= 1 then
+              enforce_workspace_one()
+            end
           end)
         '';
     };
