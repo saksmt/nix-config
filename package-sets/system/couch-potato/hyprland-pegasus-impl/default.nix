@@ -1,4 +1,4 @@
-{ lib, config, ... }:
+{ lib, config, pkgs, ... }:
 let
   os-config = config;
   jsonGen = lib.generators.toJSON { };
