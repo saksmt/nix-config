@@ -44,7 +44,10 @@ rec {
         ];
         services.udev.extraRules = ''
           KERNEL=="hidraw*", SUBSYSTEM=="hidraw", MODE="0666", TAG+="uaccess", TAG+="udev-acl", GROUP="users"
+          SUBSYSTEM=="drm", ENV{DEVTYPE}=="drm_minor", KERNEL=="card*", ATTRS{vendor}=="0x10de", SYMLINK+="dri/nvidia-card"
+          SUBSYSTEM=="drm", ENV{DEVTYPE}=="drm_minor", KERNEL=="card*", ATTRS{vendor}=="0x8086", SYMLINK+="dri/intel-card"
         '';
+
         services.dbus.packages = [
           pkgs.supergfxctl
           pkgs.asusctl
@@ -92,6 +95,11 @@ rec {
   networking.hostName = "smt-laptop";
   networking.hosts = {
     "127.0.0.1" = [ "smt-laptop" ];
+  };
+
+  environment.sessionVariables = {
+    AQ_DRM_DEVICES = "/dev/dri/nvidia-card:/dev/dri/intel-card";
+    AQ_MGPU_NO_EXPLICIT = "1";
   };
 
   environment.couch-potato = {
@@ -206,10 +214,10 @@ rec {
             programs.pegasus-frontend.package =
               let
                 env = {
-                  __NV_PRIME_RENDER_OFFLOAD = "1";
-                  __NV_PRIME_RENDER_OFFLOAD_PROVIDER = "NVIDIA-G0";
-                  __GLX_VENDOR_LIBRARY_NAME = "nvidia";
-                  __VK_LAYER_NV_optimus = "NVIDIA_only";
+                  # __NV_PRIME_RENDER_OFFLOAD = "1";
+                  # __NV_PRIME_RENDER_OFFLOAD_PROVIDER = "NVIDIA-G0";
+                  # __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+                  # __VK_LAYER_NV_optimus = "NVIDIA_only";
                 };
                 wrapFlags = lib.concatStringsSep " " (
                   lib.mapAttrsToList (
