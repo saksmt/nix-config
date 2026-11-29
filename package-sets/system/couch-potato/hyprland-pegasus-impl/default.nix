@@ -1,9 +1,15 @@
-{ lib, config, pkgs, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   os-config = config;
   jsonGen = lib.generators.toJSON { };
   toINI = lib.generators.toINI { };
   writeIni = path: value: pkgs.writeText path (toINI value);
+  toJsonLines = list: builtins.concatStringsSep "\n" (builtins.map jsonGen list);
   writeJsonLines =
     path: list: pkgs.writeText path (builtins.concatStringsSep "\n" (builtins.map jsonGen list));
   fuzzelConfig = writeIni "fuzzel.ini" {
@@ -85,35 +91,35 @@ let
   powerMenuConfig = writeJsonLines "power.json" [
     {
       label = "suspend";
-      action = "echo suspending";
+      action = "systemctl sleep";
       text = "Suspend";
     }
     {
       label = "toDesktop";
-      action = "echo logging out";
+      action = "uwsm stop";
       text = "Switch to Desktop";
     }
     {
       label = "shutdown";
-      action = "echo shutting down";
+      action = "systemctl poweroff";
       text = "Shutdown";
     }
     {
       label = "reboot";
-      action = "echo reboot";
+      action = "systemctl reboot";
       text = "Reboot";
     }
   ];
-  mainMenuConfig = writeJsonLines "main.json" [
+  mainMenuTemplate = toJsonLines [
     {
       label = "resume";
-      action = "echo resuming";
+      action = "true";
       text = "Resume";
     }
     {
       label = "close";
-      action = "echo closing app";
-      text = "Close app";
+      action = "kill $(hyprctl activewindow -j | ${lib.getExe pkgs.jq} .pid)";
+      text = "Close \"$(hyprctl activewindow -j | ${lib.getExe pkgs.jq} .title)\"";
     }
     {
       label = "audio";
@@ -126,7 +132,12 @@ let
       text = "Power";
     }
   ];
-  mainMenu = pkgs.writeShellScript "couch-menu" "${wlogoutMenu} ${mainMenuConfig}";
+  mainMenuConfigGenerator = pkgs.writeShellScript "generate-main-menu" ''
+    cat <<EOF
+    ${mainMenuTemplate}
+    EOF
+  '';
+  mainMenu = pkgs.writeShellScript "couch-menu" "${wlogoutMenu} <(${mainMenuConfigGenerator})";
   keyDemon = pkgs.callPackage ./key-demon.nix { };
 in
 {
@@ -156,6 +167,24 @@ in
       game: Menu
       launch: ${mainMenu}
       file: ${mainMenu}
+    '';
+    xdg.configFile."pegasus-frontend/metafiles/apps.pegasus.txt".text = ''
+      collection: apps
+      ${builtins.concatStringsSep "\n" (builtins.map (it: "file: ${it.target}") (builtins.attrValues config.programs.steam.config.nonSteamApps))}
+
+      ${builtins.concatStringsSep "\n\n" (builtins.map (it:
+        let name = it.name;
+            file = it.target;
+            artwork = it.artwork;
+        in ''
+          game: ${name}
+          launch: ${file}
+          file: ${file}
+          assets.steam: ${artwork.header}
+          assets.poster: ${artwork.cover}
+          assets.tile: ${artwork.icon}
+        ''
+      ) (builtins.attrValues config.programs.steam.config.nonSteamApps))}
     '';
     xdg.configFile."uwsm/env".source =
       "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";

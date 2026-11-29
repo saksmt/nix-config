@@ -11,8 +11,8 @@ MOONLIGHT_CLASS = "com.moonlight_stream.Moonlight"
 MPV_CLASS = "mpv"
 
 HOTKEYS = {
-  menu_in_moonlight: {e.BTN_TL, e.BTN_MODE}, # LB+Guide/xbox
-  menu: e.BTN_MODE # Guide/xbox
+    "menu_in_moonlight": {e.BTN_TL, e.BTN_MODE},  # LB+Guide/xbox
+    "menu": e.BTN_MODE  # Guide/xbox
 }
 
 # Overlay (wlogout / fuzzel) button -> keyboard key
@@ -24,14 +24,15 @@ OVERLAY_MAP = {
 
 # mpv + uosc button -> keyboard key
 MPV_MAP = {
-    e.BTN_SOUTH: e.KEY_ENTER,               # A
-    e.BTN_EAST: e.KEY_ESC,                  # B
-    e.BTN_WEST: (e.KEY_LEFTCTRL, e.KEY_X),  # X
-    e.BTN_NORTH: (e.KEY_LEFTCTRL, e.KEY_Y), # Y
+    e.BTN_SOUTH: e.KEY_ENTER,                # A
+    e.BTN_EAST: e.KEY_ESC,                   # B
+    e.BTN_WEST: (e.KEY_LEFTCTRL, e.KEY_X),   # X
+    e.BTN_NORTH: (e.KEY_LEFTCTRL, e.KEY_Y),  # Y
     e.BTN_SELECT: (e.KEY_LEFTCTRL, e.KEY_Q),
-    e.BTN_TL: (e.KEY_LEFTCTRL, e.KEY_L),            # LB
-    e.BTN_TR: (e.KEY_LEFTCTRL, e.KEY_R),            # RB
+    e.BTN_TL: (e.KEY_LEFTCTRL, e.KEY_L),     # LB
+    e.BTN_TR: (e.KEY_LEFTCTRL, e.KEY_R),     # RB
 }
+
 
 def flatten_keys(mapping):
     for target in mapping.values():
@@ -39,6 +40,7 @@ def flatten_keys(mapping):
             yield from target
         else:
             yield target
+
 
 ALL_KEYS = list({
     e.KEY_UP, e.KEY_DOWN, e.KEY_LEFT, e.KEY_RIGHT,
@@ -88,6 +90,7 @@ def send_key(target, value):
     for k in order:
         ui.write(e.EV_KEY, k, value)
     ui.syn()
+
 
 def launch_menu():
     subprocess.Popen([state["main_menu"]], start_new_session=True)

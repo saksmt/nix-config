@@ -8,4 +8,4 @@ writers.writePython3Bin "couch-gamepad" {
     "E501"
     "W503"
   ];
-} (builtins.readFile ./couch-gamepad.py)
+} (builtins.readFile ./key-demon.py)
