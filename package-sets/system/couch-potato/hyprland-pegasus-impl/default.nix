@@ -30,7 +30,7 @@ let
       radius = 20;
     };
   };
-  audioMenu = pkgs.writeScript "audio-menu" ''
+  audioMenu = pkgs.writeShellScript "audio-menu" ''
     ${lib.getExe pkgs.pwmenu} \
       --interactive \
       --launcher custom \
@@ -147,7 +147,7 @@ in
 
   services.displayManager.defaultSession = "hyprland-uwsm";
   home-manager.users.${os-config.environment.couch-potato.user.name} = { pkgs, config, ... }: {
-    xdg.configFile."pegasus-frontend/menu.metadata.pegasus.txt".text = ''
+    xdg.configFile."pegasus-frontend/metafiles/menu.metadata.pegasus.txt".text = ''
       collection: Tmp
       file: ${mainMenu}
 
@@ -157,6 +157,7 @@ in
     '';
     xdg.configFile."uwsm/env".source =
       "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh";
+    programs.pegasus-frontend.enable = true;
 
     wayland.windowManager.hyprland = {
       enable = true;
@@ -170,7 +171,7 @@ in
       extraConfig =
         let
           launchPegasus = pkgs.writeShellScript "couch-pegasus" ''
-            ${lib.getExe pkgs.pegasus-frontend}
+            ${lib.getExe config.programs.pegasus-frontend.package}
             # line below is only called when steam exits entirely
             uwsm stop
           '';

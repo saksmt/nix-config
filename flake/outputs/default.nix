@@ -8,6 +8,7 @@ let
     self = self;
     module-args = resolvedInputs // {
       nix-polyfils = import ../../lib/nix-polyfils;
+      custom-nix-modules = import ../../lib/nix-modules;
     };
   };
 

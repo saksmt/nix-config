@@ -106,7 +106,11 @@ rec {
         vrr = false;
       }
       # false to vrr, so that it is disabled system-wide in hyprland impl
-      { name = "eDP-1"; hdr = true; vrr = false; }
+      {
+        name = "eDP-1";
+        hdr = true;
+        vrr = false;
+      }
     ];
   };
 
@@ -149,7 +153,7 @@ rec {
 
     package-sets = [
       "system"
-#      "system/nix-cache"
+      #      "system/nix-cache"
       "system/fonts"
       "system/plymouth"
       "system/boot/grub"
@@ -196,6 +200,48 @@ rec {
           name = "Kirill Saksin";
           email = "smt@saksmt.dev";
         };
+
+        imports = [
+          ({ pkgs, lib, ... }: {
+            programs.pegasus-frontend.package =
+              let
+                env = {
+                  __NV_PRIME_RENDER_OFFLOAD = "1";
+                  __NV_PRIME_RENDER_OFFLOAD_PROVIDER = "NVIDIA-G0";
+                  __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+                  __VK_LAYER_NV_optimus = "NVIDIA_only";
+                };
+                wrapFlags = lib.concatStringsSep " " (
+                  lib.mapAttrsToList (
+                    k: v: "--set ${lib.escapeShellArg k} ${lib.escapeShellArg (toString v)}"
+                  ) env
+                );
+                pkg = pkgs.pegasus-frontend;
+              in
+              pkgs.symlinkJoin {
+                inherit (pkg) meta;
+                passthru = (pkg.passthru or { });
+                name = "${pkg.pname or pkg.name}-wrapped";
+                paths = [ pkg ];
+                buildInputs = [ pkgs.makeWrapper ];
+                postBuild = ''
+                  for bin in "$out"/bin/*; do
+                    if [ -f "$bin" ] && [ -x "$bin" ]; then
+                      wrapProgram "$bin" ${wrapFlags}
+                    fi
+                  done
+
+                  if [ -d "$out/share/applications" ]; then
+                    rm -rf "$out/share/applications"
+                    cp -r "${pkg}/share/applications" "$out/share/applications"
+                    chmod -R +w "$out/share/applications"
+                    substituteInPlace "$out"/share/applications/*.desktop \
+                      --replace-quiet "${pkg}/bin/" "$out/bin/"
+                  fi
+                '';
+              };
+          })
+        ];
 
         per-user = {
           potato = {
