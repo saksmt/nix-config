@@ -110,34 +110,33 @@ let
       text = "Reboot";
     }
   ];
-  mainMenuTemplate = toJsonLines [
-    {
-      label = "resume";
-      action = "true";
-      text = "Resume";
-    }
-    {
-      label = "close";
-      action = "kill $(hyprctl activewindow -j | ${lib.getExe pkgs.jq} .pid)";
-      text = "Close \"$(hyprctl activewindow -j | ${lib.getExe pkgs.jq} .title)\"";
-    }
-    {
-      label = "audio";
-      action = "${audioMenu}";
-      text = "Audio Settings";
-    }
-    {
-      label = "power";
-      action = "${wlogoutMenu} ${powerMenuConfig} 4";
-      text = "Power";
-    }
-  ];
-  mainMenuConfigGenerator = pkgs.writeShellScript "generate-main-menu" ''
-    cat <<EOF
-    ${mainMenuTemplate}
-    EOF
+  mainMenu = pkgs.writeShellScript "couch-menu" ''
+    tmp=$(mktemp /tmp/wlogout-main.XXXXXX.json)
+    trap 'rm -f "$tmp"' EXIT
+
+    win_json=$(hyprctl activewindow -j 2>/dev/null || echo '{}')
+    pid=$(${lib.getExe pkgs.jq} -r '.pid // empty' <<< "$win_json")
+    title=$(${lib.getExe pkgs.jq} -r '.title // "App"' <<< "$win_json")
+
+    close_cmd="true"
+    if [ -n "$pid" ]; then
+      close_cmd="kill $pid"
+    fi
+
+    ${lib.getExe pkgs.jq} -cn \
+      --arg close_cmd "$close_cmd" \
+      --arg close_text "Close $title" \
+      --arg audio_cmd "${audioMenu}" \
+      --arg power_cmd "${wlogoutMenu} ${powerMenuConfig} 4" \
+      '
+        { label: "resume", action: "true", text: "Resume" },
+        { label: "close", action: $close_cmd, text: $close_text },
+        { label: "audio", action: $audio_cmd, text: "Audio Settings" },
+        { label: "power", action: $power_cmd, text: "Power" }
+      ' > "$tmp"
+
+    ${wlogoutMenu} "$tmp" 2
   '';
-  mainMenu = pkgs.writeShellScript "couch-menu" "${wlogoutMenu} <(${mainMenuConfigGenerator})";
   keyDemon = pkgs.callPackage ./key-demon.nix { };
 in
 {

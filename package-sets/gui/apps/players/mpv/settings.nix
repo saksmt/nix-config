@@ -74,6 +74,7 @@
       "DOWN" = "script-message-to uosc flash-elements timeline,controls,top_bar";
 
       "Ctrl+y" = "script-message-to extra_uosc_menu open-menu fs";
+      "Ctrl+x" = "script-message-to extra_uosc_menu open-menu main";
 
       "Ctrl+l" = "cycle sub";
       "Ctrl+r" = "cycle sub down";

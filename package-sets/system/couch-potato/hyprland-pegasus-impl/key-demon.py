@@ -5,6 +5,8 @@ import os
 import subprocess
 import evdev
 from evdev import ecodes as e, UInput
+import logging
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
 OVERLAY_NAMESPACES = {"logout_dialog", "launcher"}
 MOONLIGHT_CLASS = "com.moonlight_stream.Moonlight"
@@ -17,17 +19,17 @@ HOTKEYS = {
 
 # Overlay (wlogout / fuzzel) button -> keyboard key
 OVERLAY_MAP = {
-    e.BTN_SOUTH: e.KEY_ENTER,     # A
-    e.BTN_EAST: e.KEY_ESC,        # B
-    e.BTN_MODE: e.KEY_ESC,        # Guide/xbox closes overlay
+    e.BTN_A: e.KEY_ENTER,   # A
+    e.BTN_B: e.KEY_ESC,     # B
+    e.BTN_MODE: e.KEY_ESC,  # Guide/xbox closes overlay
 }
 
 # mpv + uosc button -> keyboard key
 MPV_MAP = {
-    e.BTN_SOUTH: e.KEY_ENTER,                # A
-    e.BTN_EAST: e.KEY_ESC,                   # B
-    e.BTN_WEST: (e.KEY_LEFTCTRL, e.KEY_X),   # X
-    e.BTN_NORTH: (e.KEY_LEFTCTRL, e.KEY_Y),  # Y
+    e.BTN_A: e.KEY_ENTER,                    # A
+    e.BTN_B: e.KEY_ESC,                      # B
+    e.BTN_X: (e.KEY_LEFTCTRL, e.KEY_X),      # X
+    e.BTN_Y: (e.KEY_LEFTCTRL, e.KEY_Y),      # Y
     e.BTN_SELECT: (e.KEY_LEFTCTRL, e.KEY_Q),
     e.BTN_TL: (e.KEY_LEFTCTRL, e.KEY_L),     # LB
     e.BTN_TR: (e.KEY_LEFTCTRL, e.KEY_R),     # RB
@@ -93,6 +95,7 @@ def send_key(target, value):
 
 
 def launch_menu():
+    logging.info("launching menu (mode=%s, active=%s)", current_mode(), state["active_class"])
     subprocess.Popen([state["main_menu"]], start_new_session=True)
 
 
@@ -160,20 +163,28 @@ async def read_gamepad(path, dev):
                 elif mode == "mpv" and ev.code in MPV_MAP:
                     send_key(MPV_MAP[ev.code], ev.value)
 
-            elif ev.type == e.EV_ABS and mode in ("overlay", "mpv"):
-                if ev.code in (e.ABS_HAT0X, e.ABS_HAT0Y):
+            elif ev.type == e.EV_ABS and ev.code in (e.ABS_HAT0X, e.ABS_HAT0Y):
+                if mode not in ("overlay", "mpv"):
+                    # Ensure no arrow key stays stuck after leaving grabbed mode
                     old = hat_keys[ev.code]
                     if old is not None:
                         send_key(old, 0)
                         hat_keys[ev.code] = None
-                    new = None
-                    if ev.code == e.ABS_HAT0X:
-                        new = e.KEY_LEFT if ev.value < 0 else (e.KEY_RIGHT if ev.value > 0 else None)
-                    elif ev.code == e.ABS_HAT0Y:
-                        new = e.KEY_UP if ev.value < 0 else (e.KEY_DOWN if ev.value > 0 else None)
-                    if new is not None:
-                        send_key(new, 1)
-                        hat_keys[ev.code] = new
+                    continue
+
+                if ev.code == e.ABS_HAT0X:
+                    new = e.KEY_LEFT if ev.value < 0 else (e.KEY_RIGHT if ev.value > 0 else None)
+                else:
+                    new = e.KEY_UP if ev.value < 0 else (e.KEY_DOWN if ev.value > 0 else None)
+
+                old = hat_keys[ev.code]
+                if new == old:
+                    continue
+                if old is not None:
+                    send_key(old, 0)
+                if new is not None:
+                    send_key(new, 1)
+                hat_keys[ev.code] = new
     except OSError:
         pass
     finally:
