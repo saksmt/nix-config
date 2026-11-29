@@ -240,7 +240,7 @@ in
               output = chosen.name,
               disabled = false,
               mode = format_mode(chosen),
-              position = "0x0",
+              position = "auto",
               scale = 1,
               bitdepth = chosen.hdr and 10 or 8,
               supports_hdr = chosen.hdr and 0 or -1, -- 0 = auto, -1 = off
