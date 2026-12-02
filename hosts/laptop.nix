@@ -44,7 +44,10 @@ rec {
         ];
         services.udev.extraRules = ''
           KERNEL=="hidraw*", SUBSYSTEM=="hidraw", MODE="0666", TAG+="uaccess", TAG+="udev-acl", GROUP="users"
+          SUBSYSTEM=="drm", ENV{DEVTYPE}=="drm_minor", KERNEL=="card*", ATTRS{vendor}=="0x10de", SYMLINK+="dri/nvidia-card"
+          SUBSYSTEM=="drm", ENV{DEVTYPE}=="drm_minor", KERNEL=="card*", ATTRS{vendor}=="0x8086", SYMLINK+="dri/intel-card"
         '';
+
         services.dbus.packages = [
           pkgs.supergfxctl
           pkgs.asusctl
@@ -94,6 +97,11 @@ rec {
     "127.0.0.1" = [ "smt-laptop" ];
   };
 
+  environment.sessionVariables = {
+    AQ_DRM_DEVICES = "/dev/dri/nvidia-card:/dev/dri/intel-card";
+    AQ_MGPU_NO_EXPLICIT = "1";
+  };
+
   environment.couch-potato = {
     prefer-vk-device = "10de:24a0";
     outputs = [
@@ -106,7 +114,11 @@ rec {
         vrr = false;
       }
       # false to vrr, so that it is disabled system-wide in hyprland impl
-      { name = "eDP-1"; hdr = true; vrr = false; }
+      {
+        name = "eDP-1";
+        hdr = true;
+        vrr = false;
+      }
     ];
   };
 
@@ -149,7 +161,7 @@ rec {
 
     package-sets = [
       "system"
-#      "system/nix-cache"
+      #      "system/nix-cache"
       "system/fonts"
       "system/plymouth"
       "system/boot/grub"
@@ -206,6 +218,11 @@ rec {
             ];
 
             programs.mpv.uosc.menu.fs.items = extraMpvPaths;
+            wayland.windowManager.hyprland.extraConfig = ''
+              hl.config({
+                render = { direct_scanout = 0 }
+              })
+            '';
           };
           smt = {
             installation.package-sets = [
