@@ -74,9 +74,11 @@ let
     )
   );
   defaultConfiguration = {
-    bash = {
+    shell = {
       interpreter = lib.getExe restricted-bash;
       sandboxed = true;
+      scriptLanguage = "bash";
+      toolName = "shell";
       prompt.afterSandbox = ''
         The following packages are available:
          - gnu coreutils
@@ -107,11 +109,13 @@ in
 
   config = forFeature dev.common {
     opencode.confd."000-shared/plugins/interpreters" = lib.mkIf cfg.enable {
-      plugin = [
-        [
-          "/home/smt/code/opensource/opencode-plugins/opencode-interpreters-plugin"
-          { interpreters = (lib.attrsets.recursiveUpdate defaultConfiguration cfg.settings); }
-        ]
+      plugins = [
+        {
+          package = "opencode-interpreters-plugin@0.2.0";
+          options = {
+            interpreters = (lib.attrsets.recursiveUpdate defaultConfiguration cfg.settings);
+          };
+        }
       ];
     };
 

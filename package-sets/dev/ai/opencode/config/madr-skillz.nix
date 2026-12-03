@@ -9,5 +9,5 @@ let
   forFeature = feature: lib.optionalAttrs feature.isEnabled;
 in
 forFeature dev.common {
-  opencode.skills.rootDirectories = ["${flake-inputs.madr-skillz}/skills"];
+  opencode.skills.rootDirectories = ["${flake-inputs.madr-skillz}"];
 }

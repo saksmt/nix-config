@@ -18,14 +18,14 @@ let
       unstable = source (
         { pkgs, ... }:
         import nixpkgs-unstable {
-          system = pkgs.system;
+          system = pkgs.stdenv.hostPlatform.system;
           config.allowUnfree = true;
         }
       );
       master = source (
         { pkgs, ... }:
         import nixpkgs-master {
-          system = pkgs.system;
+          system = pkgs.stdenv.hostPlatform.system;
           config.allowUnfree = true;
         }
       );

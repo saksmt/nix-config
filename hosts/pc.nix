@@ -144,45 +144,93 @@ rec {
       };
 
       imports = [
-        ({
-          opencode.plugins.dcp.enable = false;
-          opencode.plugins.notifier.enable = false;
-          opencode.plugins.octto.enable = false;
-          opencode.agents = {
-            brainstorm = {
-              model = "opencode-go/deepseek-v4-pro";
-              reasoningEffort = "high";
+        (
+          { config, ... }:
+          let
+            preconfigured = config.opencode.agents;
+          in
+          {
+            #            opencode.config-management.enable = false;
+            #            opencode.plugins.interpreters.enable = false;
+            #            opencode.plugins.plannotator.enable = false;
+            opencode.plugins.ban-subagent-model-switch.allow-list = [
+              {
+                master = "orchestrate";
+                slave = "implementer";
+                allowed-models = [ "opencode/big-pickle" "opencode-go/mimo-v2.6-pro" "opencode-go/mimo-v2.6-flash" ];
+              }
+
+              {
+                master = "brainstorm";
+                slave = "research";
+                allowed-models = [ "opencode-go/kimi-k3" "opencode-go/kimi-k3.1-pro" ];
+              }
+            ];
+            opencode.confd."001-opencode-go/agent-models" = {
+              providers.opencode-go.models = {
+                "deepseek-v4-pro".variants = [
+                  {
+                    id = "brainstorm";
+                    settings.reasoningEffort = "high";
+                    body.temperature = preconfigured.brainstorm.meta.temperature;
+                  }
+                  {
+                    id = "decompose";
+                    settings.reasoningEffort = "high";
+                    body.temperature = preconfigured.decompose.meta.temperature;
+                  }
+                  {
+                    id = "researcher";
+                    settings.reasoningEffort = "high";
+                    body.temperature = preconfigured.researcher.meta.temperature;
+                  }
+                ];
+                "glm-5.3-flash".variants = [
+                  {
+                    id = "orchestrate";
+                    settings.reasoningEffort = "low";
+                    body.temperature = preconfigured.orchestrate.meta.temperature;
+                  }
+                  {
+                    id = "explore";
+                    settings.reasoningEffort = "low";
+                    body.temperature = 0.1;
+                  }
+                ];
+                "mimo-v2.6-pro".variants = [
+                  {
+                    id = "implementer";
+                    body.temperature = preconfigured.implementer.meta.temperature;
+                  }
+                ];
+                "mimo-v2.6-flash".variants = [
+                  {
+                    id = "implementer-flash";
+                    body.temperature = preconfigured.implementer-flash.meta.temperature;
+                  }
+                ];
+                "glm-5.3".variants = [
+                  {
+                    id = "reviewer";
+                    body.temperature = preconfigured.reviewer.meta.temperature;
+                    settings.reasoningEffort = "high";
+                  }
+                ];
+              };
+              agents = {
+                brainstorm.model = "opencode-go/deepseek-v4-pro#brainstorm";
+                decompose.model = "opencode-go/deepseek-v4-pro#decompose";
+                orchestrate.model = "opencode-go/glm-5.3-flash#orchestrate";
+
+                implementer.model = "opencode-go/mimo-v2.6-pro#implementer";
+                implementer-flash.model = "opencode-go/mimo-v2.6-flash#implementer-flash";
+                reviewer.model = "opencode-go/glm-5.3#reviewer";
+                researcher.model = "opencode-go/deepseek-v4-pro#researcher";
+                explore.model = "opencode-go/glm-5.3-flash#explore";
+              };
             };
-            decompose = {
-              model = "opencode-go/deepseek-v4-pro";
-              reasoningEffort = "high";
-            };
-            orchestrate = {
-              model = "opencode-go/glm-5.3-flash";
-              reasoningEffort = "low";
-            };
-            implementer = {
-              model = "opencode-go/mimo-v2.6-pro";
-            };
-            implementer-flash = {
-              model = "opencode-go/mimo-v2.6-flash";
-            };
-            reviewer = {
-              model = "opencode-go/glm-5.3";
-              reasoningEffort = "high";
-            };
-            explore = {
-              model = "opencode-go/glm-5.3-flash";
-              reasoningEffort = "low";
-            };
-          };
-          opencode.plugins.octto.settings = {
-            agents = {
-              probe.model = "opencode/big-pickle";
-              bootstrapper.model = "opencode/big-pickle";
-            };
-          };
-        })
+          }
+        )
       ];
     };
   };

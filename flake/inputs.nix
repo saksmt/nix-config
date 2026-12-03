@@ -6,6 +6,11 @@ let
     inherit url;
     inputs.nixpkgs.follows = "nixpkgs";
   };
+
+  nixpkgs-unstable-dependent-input = url: {
+    inherit url;
+    inputs.nixpkgs.follows = "nixpkgs-unstable";
+  };
 in
 {
   nixpkgs.url = "github:nixos/nixpkgs/${nixpkgs-branch}";
@@ -40,5 +45,5 @@ in
   nix-features = nixpkgs-dependent-input "github:saksmt/nix-features";
   nix-unstables = nixpkgs-dependent-input "github:saksmt/nix-unstables";
 
-  opencode = nixpkgs-dependent-input "github:anomalyco/opencode/v1.19.5";
+  opencode = nixpkgs-unstable-dependent-input "github:anomalyco/opencode/v2.4.3";
 }

@@ -17,9 +17,16 @@ forFeature dev.common {
   config.home.file = builtins.foldl' (a: b: a // b) { } (
     builtins.concatMap (
       skillRoot:
-      builtins.map (skill: {
-        ".config/opencode/skills/${skill}/SKILL.md".source = "${skillRoot}/${skill}/SKILL.md";
-      }) (builtins.attrNames (builtins.readDir skillRoot))
+      (lib.pipe skillRoot [
+        builtins.readDir
+        (lib.filterAttrs (_: type: type != "regular"))
+        builtins.attrNames
+        (builtins.map (skill: {
+          ".config/opencode/skills/${skill}/SKILL.md" = lib.mkIf config.opencode.config-management.enable {
+            source = "${skillRoot}/${skill}/SKILL.md";
+          };
+        }))
+      ])
     ) cfg.rootDirectories
   );
 }

@@ -136,11 +136,11 @@
     "magicless-agents": {
       "flake": false,
       "locked": {
-        "lastModified": 1792444758,
-        "narHash": "sha256-IDCRNRWxJWZw4tsAR/5tGJvL4HEkiSrgcSKe4hHwTQU=",
+        "lastModified": 1796209222,
+        "narHash": "sha256-iPtsb68lLgt3kTY3cot/B3lAJfLU9bnpWFzLOxiYIvw=",
         "owner": "saksmt",
         "repo": "magicless-agents",
-        "rev": "4bc033066edcf9b83b67ba8fa9cb616d502655d2",
+        "rev": "d559cd86022ef43a88b1508b2d5a7973af53685d",
         "type": "github"
       },
       "original": {
@@ -336,20 +336,20 @@
     "opencode": {
       "inputs": {
         "nixpkgs": [
-          "nixpkgs"
+          "nixpkgs-unstable"
         ]
       },
       "locked": {
-        "lastModified": 1793168253,
-        "narHash": "sha256-tmFnVEBsnLZNuBaSIt7rZYuBV4jf/Ccaq2a6AwjyCec=",
+        "lastModified": 1795977996,
+        "narHash": "sha256-pNxwS2rlG+P3513tUl2XojZBLzbMfaO3gr/EkgYZgfA=",
         "owner": "anomalyco",
         "repo": "opencode",
-        "rev": "810c0eba1a7348036f8bdf61e6632d0c36c6876c",
+        "rev": "4e517ca4987fd57daffef1b47dd16c31c165b114",
         "type": "github"
       },
       "original": {
         "owner": "anomalyco",
-        "ref": "v1.19.5",
+        "ref": "v2.4.3",
         "repo": "opencode",
         "type": "github"
       }
