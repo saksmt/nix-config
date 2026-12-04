@@ -27,6 +27,14 @@ let
           xdg
           git-config
           (add-pkg-deps [ pkgs.git ])
+          (try-fwd-env "OPENCODE_INTERPRETER_WORKDIR")
+          (wrap-entry (entry: ''
+            if [[ n"''${OPENCODE_INTERPRETER_WORKDIR}" != "n" ]]; then
+              cd "''${OPENCODE_INTERPRETER_WORKDIR}" || exit 1
+            fi
+            unset OPENCODE_INTERPRETER_WORKDIR
+            ${entry}
+          ''))
         ]
         ++ (lib.optionals features.dev.k8s.isEnabled [
           (try-readonly (noescape "~/.test-k8s/kubeconfig"))
@@ -79,6 +87,7 @@ let
       sandboxed = true;
       scriptLanguage = "bash";
       toolName = "shell";
+      changeDirectory = false;
       prompt.afterSandbox = ''
         The following packages are available:
          - gnu coreutils
